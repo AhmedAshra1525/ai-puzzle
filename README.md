@@ -28,3 +28,7 @@ Console version:
 ```
 py main.py
 ```
+
+## Website
+
+https://ahmedashra1525.github.io/ai-puzzle/
