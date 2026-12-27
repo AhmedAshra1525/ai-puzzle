@@ -11,7 +11,7 @@
 
 ## التشغيل
 - الموقع: https://ahmedashra1525.github.io/ai-puzzle/
-  اختار algorithm ودوس Run Selected، أو Run All عشان تشغّل الخمسة كلهم.
+  دوس على أي algorithm من الخمسة، أو Run All عشان تشغّلهم كلهم.
 - على الجهاز (GUI): `py gui.py`
 - على الجهاز (كونسول + مقارنة الخمسة): `py main.py`
 
@@ -21,7 +21,7 @@
 | `main.py` | المشكلة نفسها: START و GOAL ودالة neighbors وManhattan، وتشغيله بيقارن الخمسة |
 | `bfs.py` `dfs.py` `ucs.py` | بحث غير موجّه (Uninformed) |
 | `greedy.py` `astar.py` | بحث موجّه (Informed) بيستخدم Manhattan |
-| `gui.py` | واجهة Tkinter بسيطة (70 سطر) |
+| `gui.py` | واجهة Tkinter بسيطة (53 سطر) |
 | `index.html` | نفس الواجهة كصفحة ويب على GitHub Pages |
 
 كل خوارزمية بترجع حاجتين: `(path, nodes)` — الطريق من البداية للهدف،
