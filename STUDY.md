@@ -23,7 +23,7 @@
 | `greedy.py` `astar.py` `ida_star.py` | بحث موجّه (Informed) بيستخدم heuristic |
 | `genetic.py` | خوارزمية جينية (Genetic Algorithm) |
 | `main.py` | بيشغّل الكل ويطبع جدول المقارنة |
-| `gui.py` | واجهة Tkinter بسيطة (98 سطر) |
+| `gui.py` | واجهة Tkinter بسيطة (80 سطر) |
 | `index.html` | نفس الواجهة كصفحة ويب على GitHub Pages |
 
 كل خوارزمية بترجع حاجتين: `(path, nodes)` — الطريق من البداية للهدف،

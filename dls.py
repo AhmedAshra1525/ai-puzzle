@@ -4,20 +4,20 @@ from problem import GOAL, build_path, fail, neighbors
 def dls(start, limit=31):
     parent = {start: None}
     best_depth = {start: 0}
-    stack = [(start, 0)]
+    stack = [(start, 0)]              # (الحالة، العمق)
     nodes = 0
     while stack:
-        s, d = stack.pop()
-        if d > best_depth.get(s, float("inf")):
-            continue                      # لقينا طريق أقصر للحالة دي بعدين
-        nodes += 1
+        s, depth = stack.pop()
+        if depth > best_depth.get(s, 999999):
+            continue                   # وصلنا للحالة دي قبل كده بطريق أقصر
+        nodes = nodes + 1
         if s == GOAL:
             return build_path(parent, s), nodes
-        if d == limit:
-            continue
+        if depth == limit:
+            continue                   # وصلنا للحد، مننزلش أعمق
         for n in neighbors(s):
-            if d + 1 < best_depth.get(n, float("inf")):
-                best_depth[n] = d + 1
+            if depth + 1 < best_depth.get(n, 999999):
+                best_depth[n] = depth + 1
                 parent[n] = s
-                stack.append((n, d + 1))
+                stack.append((n, depth + 1))
     return fail(nodes)

@@ -2,37 +2,34 @@ from problem import GOAL, fail, manhattan, neighbors
 
 
 def ida_star(start, h=manhattan):
-    nodes = 0
+    nodes = [0]                        # list عشان الدالة الداخلية تعدّلها
 
-    def search(path, on_path, g, threshold):
-        nonlocal nodes
+    def search(path, g, threshold):
         s = path[-1]
         f = g + h(s)
         if f > threshold:
-            return f
-        nodes += 1
+            return f                   # عدّينا الحد، نرجع بـ f كحد جديد مقترح
+        nodes[0] = nodes[0] + 1
         if s == GOAL:
             return True
-        minimum = float("inf")
+        minimum = 999999
         for n in neighbors(s):
-            if n not in on_path:
+            if n not in path:
                 path.append(n)
-                on_path.add(n)
-                t = search(path, on_path, g + 1, threshold)
-                if t is True:
+                result = search(path, g + 1, threshold)
+                if result is True:
                     return True
-                if t < minimum:
-                    minimum = t
+                if result < minimum:
+                    minimum = result
                 path.pop()
-                on_path.discard(n)
         return minimum
 
     threshold = h(start)
     path = [start]
     while True:
-        t = search(path, {start}, 0, threshold)
-        if t is True:
-            return path, nodes
-        if t == float("inf"):
-            return fail(nodes)
-        threshold = t
+        result = search(path, 0, threshold)
+        if result is True:
+            return path, nodes[0]
+        if result == 999999:
+            return fail(nodes[0])
+        threshold = result

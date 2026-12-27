@@ -1,21 +1,26 @@
 # المشكلة نفسها والأدوات المساعدة اللي كل الـ algorithms بتستخدمها
 
-
-START = (1, 2, 0, 4, 8, 3, 7, 6, 5)      # 0 = الخانة الفاضية (بتتطبع "_")
+START = (1, 2, 0, 4, 8, 3, 7, 6, 5)      # 0 = الخانة الفاضية
 GOAL = (1, 2, 3, 4, 5, 6, 7, 8, 0)
 
-GOAL_POS = {v: (i // 3, i % 3) for i, v in enumerate(GOAL)}
+# مكان كل رقم في الهدف: GOAL_POS[رقم] = (صف، عمود)
+GOAL_POS = {}
+for i in range(9):
+    GOAL_POS[GOAL[i]] = (i // 3, i % 3)
 
 
 def neighbors(state):
-    """كل الحالات اللي نقدر نوصلها بحركة واحدة."""
+    # كل الحالات اللي نقدر نوصلها بحركة واحدة للخانة الفاضية
     i = state.index(0)
-    r, c = divmod(i, 3)
+    row = i // 3
+    col = i % 3
     result = []
-    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-        nr, nc = r + dr, c + dc
-        if 0 <= nr < 3 and 0 <= nc < 3:
-            j = nr * 3 + nc
+    moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]   # فوق، تحت، شمال، يمين
+    for move in moves:
+        new_row = row + move[0]
+        new_col = col + move[1]
+        if 0 <= new_row < 3 and 0 <= new_col < 3:
+            j = new_row * 3 + new_col
             s = list(state)
             s[i], s[j] = s[j], s[i]
             result.append(tuple(s))
@@ -23,19 +28,27 @@ def neighbors(state):
 
 
 def manhattan(state):
+    # مجموع مسافة كل رقم عن مكانه الصح
     total = 0
-    for i, v in enumerate(state):
-        if v != 0:
-            gr, gc = GOAL_POS[v]
-            total += abs(i // 3 - gr) + abs(i % 3 - gc)
+    for i in range(9):
+        value = state[i]
+        if value != 0:
+            goal_row, goal_col = GOAL_POS[value]
+            total = total + abs(i // 3 - goal_row) + abs(i % 3 - goal_col)
     return total
 
 
 def misplaced(state):
-    return sum(1 for i, v in enumerate(state) if v != 0 and v != GOAL[i])
+    # عدد الأرقام اللي مش في مكانها
+    count = 0
+    for i in range(9):
+        if state[i] != 0 and state[i] != GOAL[i]:
+            count = count + 1
+    return count
 
 
 def build_path(parent, state):
+    # بنمشي ورا الـ parent من الهدف لحد البداية، وبعدين نعكس
     path = [state]
     while parent[state] is not None:
         state = parent[state]
@@ -45,10 +58,17 @@ def build_path(parent, state):
 
 
 def is_solvable(state):
-    tiles = [x for x in state if x != 0]
-    inv = sum(1 for i in range(len(tiles)) for j in range(i + 1, len(tiles))
-              if tiles[i] > tiles[j])
-    return inv % 2 == 0
+    # بنعدّ الـ inversions: لو العدد زوجي يبقى ليها حل
+    tiles = []
+    for value in state:
+        if value != 0:
+            tiles.append(value)
+    inversions = 0
+    for i in range(len(tiles)):
+        for j in range(i + 1, len(tiles)):
+            if tiles[i] > tiles[j]:
+                inversions = inversions + 1
+    return inversions % 2 == 0
 
 
 def fail(nodes):
