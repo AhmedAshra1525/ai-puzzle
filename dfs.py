@@ -11,7 +11,7 @@ def dfs(start):
         if s in visited:
             continue
         visited.add(s)
-        nodes = nodes + 1
+        nodes += 1
         if s == GOAL:
             return build_path(parent, s), nodes
         for n in neighbors(s):

@@ -15,7 +15,7 @@ def astar(start):
         if s in closed:
             continue
         closed.add(s)
-        nodes = nodes + 1
+        nodes += 1
         if s == GOAL:
             return build_path(parent, s), nodes
         for n in neighbors(s):
@@ -23,6 +23,6 @@ def astar(start):
             if new_g < best_g.get(n, 999999):
                 best_g[n] = new_g
                 parent[n] = s
-                counter = counter + 1
+                counter += 1
                 heapq.heappush(heap, (new_g + manhattan(n), counter, new_g, n))
     return fail(nodes)
