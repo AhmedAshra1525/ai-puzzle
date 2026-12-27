@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ai Puzzle</title>
+<style>
+  * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+  body { margin: 0; background: #eef2f7; color: #243447; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { text-align: center; margin: 0 0 4px; font-size: 32px; }
+  #info { text-align: center; color: #5a6b82; margin-bottom: 18px; }
+  .top { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+  .board { display: grid; grid-template-columns: repeat(3, 84px); gap: 8px; }
+  .tile { height: 72px; background: #fff; border-radius: 12px; display: flex;
+          align-items: center; justify-content: center; font-size: 32px; font-weight: 700;
+          box-shadow: 0 2px 8px rgba(36,52,71,.08); }
+  .tile.empty { background: #dbe4f0; box-shadow: none; }
+  .side { width: 240px; }
+  .algo { display: block; width: 100%; text-align: left; padding: 7px 12px; margin-bottom: 4px;
+          border: 0; border-radius: 8px; background: #fff; color: #243447; cursor: pointer;
+          font-size: 15px; }
+  .algo.selected { background: #4a90d9; color: #fff; }
+  .actions { margin-top: 12px; display: grid; gap: 8px; }
+  .actions button { padding: 10px; border: 0; border-radius: 8px; background: #4a90d9;
+                    color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 22px; background: #fff;
+          border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(36,52,71,.08); }
+  th, td { padding: 9px 12px; text-align: center; border-bottom: 1px solid #e6ecf3; }
+  th { background: #f7fafc; }
+  td:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Ai Puzzle</h1>
+  <div id="info">Choose an algorithm, then press Run</div>
+  <div class="top">
+    <div class="board" id="board"></div>
+    <div class="side">
+      <div id="algos"></div>
+      <div class="actions">
+        <button id="runSelected">Run Selected</button>
+        <button id="runAll">Run All</button>
+        <button id="reset">Reset</button>
+      </div>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>Algorithm</th><th>Nodes</th><th>Moves</th><th>Time (s)</th><th>Status</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<script>
+const START = [1,2,0,4,8,3,7,6,5];
+const GOAL = [1,2,3,4,5,6,7,8,0];
+const key = s => s.join(",");
+const GOAL_KEY = key(GOAL);
+const GOAL_POS = {};
+GOAL.forEach((v,i) => GOAL_POS[v] = [Math.floor(i/3), i%3]);
+
+function neighbors(state) {
+  const i = state.indexOf(0), r = Math.floor(i/3), c = i%3, result = [];
+  for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+    const nr = r+dr, nc = c+dc;
+    if (nr>=0 && nr<3 && nc>=0 && nc<3) {
+      const j = nr*3+nc, s = state.slice();
+      [s[i],s[j]] = [s[j],s[i]];
+      result.push(s);
+    }
+  }
+  return result;
+}
+function manhattan(state) {
+  let total = 0;
+  state.forEach((v,i) => { if (v !== 0) {
+    const [gr,gc] = GOAL_POS[v];
+    total += Math.abs(Math.floor(i/3)-gr) + Math.abs(i%3-gc);
+  }});
+  return total;
+}
+function misplaced(state) {
+  return state.filter((v,i) => v !== 0 && v !== GOAL[i]).length;
+}
+function buildPath(parent, state) {
+  const path = [state];
+  while (parent.get(key(state)) !== null) {
+    state = parent.get(key(state));
+    path.push(state);
+  }
+  return path.reverse();
+}
+class Heap {
+  constructor() { this.items = []; }
+  get size() { return this.items.length; }
+  push(item) {
+    const a = this.items; a.push(item);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i-1) >> 1;
+      if (a[p][0] < a[i][0] || (a[p][0] === a[i][0] && a[p][1] <= a[i][1])) break;
+      [a[p],a[i]] = [a[i],a[p]]; i = p;
+    }
+  }
+  pop() {
+    const a = this.items, top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last; let i = 0;
+      while (true) {
+        let m = i; const l = 2*i+1, r = l+1;
+        if (l < a.length && (a[l][0] < a[m][0] || (a[l][0] === a[m][0] && a[l][1] < a[m][1]))) m = l;
+        if (r < a.length && (a[r][0] < a[m][0] || (a[r][0] === a[m][0] && a[r][1] < a[m][1]))) m = r;
+        if (m === i) break;
+        [a[m],a[i]] = [a[i],a[m]]; i = m;
+      }
+    }
+    return top;
+  }
+}
+function bfs(start) {
+  const parent = new Map([[key(start), null]]), queue = [start];
+  let head = 0, nodes = 0;
+  while (head < queue.length) {
+    const s = queue[head++]; nodes++;
+    if (key(s) === GOAL_KEY) return [buildPath(parent, s), nodes];
+    for (const n of neighbors(s)) if (!parent.has(key(n))) {
+      parent.set(key(n), s); queue.push(n);
+    }
+  }
+  return [null, nodes];
+}
+function dfs(start) {
+  const parent = new Map([[key(start), null]]), stack = [start], visited = new Set();
+  let nodes = 0;
+  while (stack.length) {
+    const s = stack.pop();
+    if (visited.has(key(s))) continue;
+    visited.add(key(s)); nodes++;
+    if (key(s) === GOAL_KEY) return [buildPath(parent, s), nodes];
+    for (const n of neighbors(s)) if (!visited.has(key(n))) {
+      parent.set(key(n), s); stack.push(n);
+    }
+  }
+  return [null, nodes];
+}
+function ucs(start) {
+  const parent = new Map([[key(start), null]]), bestG = new Map([[key(start), 0]]);
+  const heap = new Heap(); let tie = 0; heap.push([0, tie++, start]);
+  const closed = new Set(); let nodes = 0;
+  while (heap.size) {
+    const [g,,s] = heap.pop();
+    if (closed.has(key(s))) continue;
+    closed.add(key(s)); nodes++;
+    if (key(s) === GOAL_KEY) return [buildPath(parent, s), nodes];
+    for (const n of neighbors(s)) {
+      const ng = g + 1;
+      if (ng < (bestG.get(key(n)) ?? Infinity)) {
+        bestG.set(key(n), ng); parent.set(key(n), s);
+        heap.push([ng, tie++, n]);
+      }
+    }
+  }
+  return [null, nodes];
+}
+function dls(start, limit = 31) {
+  const parent = new Map([[key(start), null]]), bestDepth = new Map([[key(start), 0]]);
+  const stack = [[start, 0]]; let nodes = 0;
+  while (stack.length) {
+    const [s,d] = stack.pop();
+    if (d > (bestDepth.get(key(s)) ?? Infinity)) continue;
+    nodes++;
+    if (key(s) === GOAL_KEY) return [buildPath(parent, s), nodes];
+    if (d === limit) continue;
+    for (const n of neighbors(s)) if (d+1 < (bestDepth.get(key(n)) ?? Infinity)) {
+      bestDepth.set(key(n), d+1); parent.set(key(n), s);
+      stack.push([n, d+1]);
+    }
+  }
+  return [null, nodes];
+}
+function ids(start, maxDepth = 40) {
+  let nodes = 0;
+  function rec(s, depth, limit, path, onPath) {
+    nodes++;
+    if (key(s) === GOAL_KEY) return true;
+    if (depth === limit) return false;
+    for (const n of neighbors(s)) if (!onPath.has(key(n))) {
+      onPath.add(key(n)); path.push(n);
+      if (rec(n, depth+1, limit, path, onPath)) return true;
+      path.pop(); onPath.delete(key(n));
+    }
+    return false;
+  }
+  for (let limit = 0; limit <= maxDepth; limit++) {
+    const path = [start];
+    if (rec(start, 0, limit, path, new Set([key(start)]))) return [path, nodes];
+  }
+  return [null, nodes];
+}
+function greedy(start, h) {
+  const parent = new Map([[key(start), null]]), heap = new Heap();
+  let tie = 0; heap.push([h(start), tie++, start]);
+  const closed = new Set(); let nodes = 0;
+  while (heap.size) {
+    const [,,s] = heap.pop();
+    if (closed.has(key(s))) continue;
+    closed.add(key(s)); nodes++;
+    if (key(s) === GOAL_KEY) return [buildPath(parent, s), nodes];
+    for (const n of neighbors(s))
+      if (!closed.has(key(n)) && !parent.has(key(n))) {
+        parent.set(key(n), s); heap.push([h(n), tie++, n]);
+      }
+  }
+  return [null, nodes];
+}
+function astar(start, h) {
+  const parent = new Map([[key(start), null]]), bestG = new Map([[key(start), 0]]);
+  const heap = new Heap(); let tie = 0; heap.push([h(start), tie++, 0, start]);
+  const closed = new Set(); let nodes = 0;
+  while (heap.size) {
+    const item = heap.pop(), g = item[2], s = item[3];
+    if (closed.has(key(s))) continue;
+    closed.add(key(s)); nodes++;
+    if (key(s) === GOAL_KEY) return [buildPath(parent, s), nodes];
+    for (const n of neighbors(s)) {
+      const ng = g + 1;
+      if (ng < (bestG.get(key(n)) ?? Infinity)) {
+        bestG.set(key(n), ng); parent.set(key(n), s);
+        heap.push([ng + h(n), tie++, ng, n]);
+      }
+    }
+  }
+  return [null, nodes];
+}
+function idaStar(start, h = manhattan) {
+  let nodes = 0;
+  function search(path, onPath, g, threshold) {
+    const s = path[path.length-1], f = g + h(s);
+    if (f > threshold) return f;
+    nodes++;
+    if (key(s) === GOAL_KEY) return true;
+    let minimum = Infinity;
+    for (const n of neighbors(s)) if (!onPath.has(key(n))) {
+      path.push(n); onPath.add(key(n));
+      const t = search(path, onPath, g+1, threshold);
+      if (t === true) return true;
+      if (t < minimum) minimum = t;
+      path.pop(); onPath.delete(key(n));
+    }
+    return minimum;
+  }
+  let threshold = h(start);
+  const path = [start];
+  while (true) {
+    const t = search(path, new Set([key(start)]), 0, threshold);
+    if (t === true) return [path, nodes];
+    if (t === Infinity) return [null, nodes];
+    threshold = t;
+  }
+}
+function applyMove(state, m) {
+  const i = state.indexOf(0), r = Math.floor(i/3), c = i%3;
+  const [dr,dc] = [[-1,0],[1,0],[0,-1],[0,1]][m];
+  const nr = r+dr, nc = c+dc;
+  if (!(nr>=0 && nr<3 && nc>=0 && nc<3)) return null;
+  const j = nr*3+nc, s = state.slice();
+  [s[i],s[j]] = [s[j],s[i]];
+  return s;
+}
+function runChromosome(start, chrom) {
+  let s = start; const path = [s];
+  let bestH = manhattan(s), bestLen = 0;
+  for (const m of chrom) {
+    const n = applyMove(s, m);
+    if (n === null) continue;
+    s = n; path.push(s);
+    const h = manhattan(s);
+    if (h < bestH) { bestH = h; bestLen = path.length - 1; }
+    if (key(s) === GOAL_KEY) return [path, 0, path.length - 1];
+  }
+  return [path, bestH, bestLen];
+}
+function genetic(start, popSize = 300, length = 40, generations = 500) {
+  // Same random sequence as Python random.Random(7), so the
+  // website Genetic result matches the Python version exactly.
+  const mt = new Uint32Array(624);
+  let mtIndex = 625;
+  const initGenrand = s => {
+    mt[0] = s >>> 0;
+    for (let i = 1; i < 624; i++)
+      mt[i] = (Math.imul(1812433253, mt[i-1] ^ (mt[i-1] >>> 30)) + i) >>> 0;
+    mtIndex = 624;
+  };
+  initGenrand(19650218);
+  let i = 1, j = 0;
+  for (let k = Math.max(624, 1); k; k--) {
+    mt[i] = ((mt[i] ^ Math.imul(mt[i-1] ^ (mt[i-1] >>> 30), 1664525)) + 7) >>> 0;
+    i++; j++;
+    if (i >= 624) { mt[0] = mt[623]; i = 1; }
+  }
+  for (let k = 623; k; k--) {
+    mt[i] = ((mt[i] ^ Math.imul(mt[i-1] ^ (mt[i-1] >>> 30), 1566083941)) - i) >>> 0;
+    i++;
+    if (i >= 624) { mt[0] = mt[623]; i = 1; }
+  }
+  mt[0] = 0x80000000;
+  const int32 = () => {
+    if (mtIndex >= 624) {
+      for (let k = 0; k < 227; k++) {
+        const y = (mt[k] & 0x80000000) | (mt[k+1] & 0x7fffffff);
+        mt[k] = mt[k+397] ^ (y >>> 1) ^ (y & 1 ? 0x9908b0df : 0);
+      }
+      for (let k = 227; k < 623; k++) {
+        const y = (mt[k] & 0x80000000) | (mt[k+1] & 0x7fffffff);
+        mt[k] = mt[k-227] ^ (y >>> 1) ^ (y & 1 ? 0x9908b0df : 0);
+      }
+      const y = (mt[623] & 0x80000000) | (mt[0] & 0x7fffffff);
+      mt[623] = mt[396] ^ (y >>> 1) ^ (y & 1 ? 0x9908b0df : 0);
+      mtIndex = 0;
+    }
+    let y = mt[mtIndex++];
+    y ^= y >>> 11;
+    y ^= (y << 7) & 0x9d2c5680;
+    y ^= (y << 15) & 0xefc60000;
+    y ^= y >>> 18;
+    return y >>> 0;
+  };
+  const getrandbits = k => int32() >>> (32 - k);
+  const randbelow = n => {
+    const k = n.toString(2).length;
+    let r = getrandbits(k);
+    while (r >= n) r = getrandbits(k);
+    return r;
+  };
+  const rng = () => ((int32() >>> 5) * 67108864 + (int32() >>> 6)) / 9007199254740992;
+  const rand4 = () => randbelow(4);
+  let population = Array.from({length: popSize},
+    () => Array.from({length}, rand4));
+  let nodes = 0;
+  for (let gen = 0; gen < generations; gen++) {
+    const scored = [];
+    for (const chrom of population) {
+      const [path, h, bestLen] = runChromosome(start, chrom);
+      nodes++;
+      if (h === 0) return [path, nodes];
+      scored.push([h + 0.01 * bestLen, chrom]);
+    }
+    scored.sort((a,b) => a[0] - b[0]);
+    const elite = scored.slice(0, Math.floor(popSize/10)).map(x => x[1]);
+    const newPop = elite.map(c => c.slice());
+    const tournament = () => {
+      let best = null;
+      const picked = new Set();
+      while (picked.size < 5) {
+        const idx = randbelow(scored.length);
+        if (picked.has(idx)) continue;
+        picked.add(idx);
+        if (!best || scored[idx][0] < best[0]) best = scored[idx];
+      }
+      return best[1];
+    };
+    while (newPop.length < popSize) {
+      const p1 = tournament(), p2 = tournament();
+      const cut = 1 + randbelow(length - 1);
+      const child = p1.slice(0, cut).concat(p2.slice(cut));
+      for (let k = 0; k < length; k++) if (rng() < 0.05) child[k] = rand4();
+      newPop.push(child);
+    }
+    population = newPop;
+  }
+  return [null, nodes];
+}
+
+const ALGORITHMS = [
+  ["BFS", bfs], ["DFS", dfs], ["UCS", ucs],
+  ["DLS (limit=31)", s => dls(s, 31)], ["IDS", ids],
+  ["Greedy (Manhattan)", s => greedy(s, manhattan)],
+  ["Greedy (Misplaced)", s => greedy(s, misplaced)],
+  ["A* (Manhattan)", s => astar(s, manhattan)],
+  ["A* (Misplaced)", s => astar(s, misplaced)],
+  ["IDA* (Manhattan)", s => idaStar(s, manhattan)],
+  ["Genetic Algorithm", genetic],
+];
+
+let selected = 7, timer = null;
+const boardEl = document.getElementById("board");
+const infoEl = document.getElementById("info");
+const rowsEl = document.getElementById("rows");
+for (let i = 0; i < 9; i++) {
+  const d = document.createElement("div"); d.className = "tile"; boardEl.appendChild(d);
+}
+function show(state) {
+  [...boardEl.children].forEach((tile, i) => {
+    tile.textContent = state[i] === 0 ? "" : state[i];
+    tile.classList.toggle("empty", state[i] === 0);
+  });
+}
+const algosEl = document.getElementById("algos");
+ALGORITHMS.forEach(([name], i) => {
+  const b = document.createElement("button");
+  b.className = "algo" + (i === selected ? " selected" : "");
+  b.textContent = name;
+  b.onclick = () => {
+    selected = i;
+    [...algosEl.children].forEach((x,j) => x.classList.toggle("selected", j === i));
+  };
+  algosEl.appendChild(b);
+});
+function solve(func) {
+  const t0 = performance.now();
+  const [path, nodes] = func(START);
+  return [path, nodes, (performance.now() - t0) / 1000];
+}
+function addRow(name, path, nodes, elapsed) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${name}</td><td>${nodes}</td><td>${path ? path.length-1 : "-"}</td>` +
+                 `<td>${elapsed.toFixed(4)}</td><td>${path ? "ok" : "no solution"}</td>`;
+  rowsEl.appendChild(tr);
+}
+function animate(path) {
+  clearInterval(timer);
+  const stride = Math.max(1, Math.floor(path.length / 60));
+  const frames = path.filter((_, i) => i % stride === 0);
+  if (frames[frames.length-1] !== path[path.length-1]) frames.push(path[path.length-1]);
+  let i = 0;
+  show(frames[0]);
+  timer = setInterval(() => {
+    i++;
+    if (i >= frames.length) { clearInterval(timer); return; }
+    show(frames[i]);
+  }, 350);
+}
+document.getElementById("runSelected").onclick = () => {
+  const [name, func] = ALGORITHMS[selected];
+  infoEl.textContent = `Running ${name} ...`;
+  setTimeout(() => {
+    const [path, nodes, elapsed] = solve(func);
+    addRow(name, path, nodes, elapsed);
+    if (!path) { infoEl.textContent = `${name}: no solution`; return; }
+    infoEl.textContent = `${name}: ${nodes} nodes, ${path.length-1} moves, ${elapsed.toFixed(4)} s`;
+    animate(path);
+  }, 30);
+};
+document.getElementById("runAll").onclick = () => {
+  rowsEl.innerHTML = "";
+  let i = 0;
+  const next = () => {
+    if (i >= ALGORITHMS.length) {
+      infoEl.textContent = "Done. All algorithms finished.";
+      show(GOAL); return;
+    }
+    const [name, func] = ALGORITHMS[i++];
+    infoEl.textContent = `Running ${name} ...`;
+    setTimeout(() => {
+      const [path, nodes, elapsed] = solve(func);
+      addRow(name, path, nodes, elapsed);
+      next();
+    }, 30);
+  };
+  next();
+};
+document.getElementById("reset").onclick = () => {
+  clearInterval(timer); show(START);
+  infoEl.textContent = "Choose an algorithm, then press Run";
+};
+show(START);
+</script>
+</body>
+</html>
