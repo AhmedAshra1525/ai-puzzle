@@ -1,13 +1,13 @@
 import heapq
 
-from problem import GOAL, build_path, fail, neighbors
+from problem import GOAL, build_path, fail, manhattan, neighbors
 
 
-def astar(start, h):
+def astar(start):
     parent = {start: None}
     best_g = {start: 0}
     counter = 0
-    heap = [(h(start), counter, 0, start)]   # (f = g + h، رقم ترتيبي، g، الحالة)
+    heap = [(manhattan(start), counter, 0, start)]   # (f = g + h، رقم ترتيبي، g، الحالة)
     closed = set()
     nodes = 0
     while heap:
@@ -24,5 +24,5 @@ def astar(start, h):
                 best_g[n] = new_g
                 parent[n] = s
                 counter = counter + 1
-                heapq.heappush(heap, (new_g + h(n), counter, new_g, n))
+                heapq.heappush(heap, (new_g + manhattan(n), counter, new_g, n))
     return fail(nodes)

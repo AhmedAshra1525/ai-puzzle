@@ -3,12 +3,8 @@ import time
 from astar import astar
 from bfs import bfs
 from dfs import dfs
-from dls import dls
-from genetic import genetic
 from greedy import greedy
-from ida_star import ida_star
-from ids import ids
-from problem import START, is_solvable, manhattan, misplaced
+from problem import START, is_solvable
 from ucs import ucs
 
 
@@ -44,43 +40,12 @@ def run(func, start):
     return path, nodes, seconds, moves, status
 
 
-# دوال صغيرة عشان نثبّت اختيار الـ heuristic والـ limit
-def run_dls(start):
-    return dls(start, 31)
-
-
-def run_greedy_manhattan(start):
-    return greedy(start, manhattan)
-
-
-def run_greedy_misplaced(start):
-    return greedy(start, misplaced)
-
-
-def run_astar_manhattan(start):
-    return astar(start, manhattan)
-
-
-def run_astar_misplaced(start):
-    return astar(start, misplaced)
-
-
-def run_ida_star(start):
-    return ida_star(start, manhattan)
-
-
 ALGORITHMS = [
     ("Uninformed", "BFS", bfs),
     ("Uninformed", "DFS", dfs),
     ("Uninformed", "UCS", ucs),
-    ("Uninformed", "DLS (limit=31)", run_dls),
-    ("Uninformed", "IDS", ids),
-    ("Informed", "Greedy (Manhattan)", run_greedy_manhattan),
-    ("Informed", "Greedy (Misplaced)", run_greedy_misplaced),
-    ("Informed", "A* (Manhattan)", run_astar_manhattan),
-    ("Informed", "A* (Misplaced)", run_astar_misplaced),
-    ("Informed", "IDA* (Manhattan)", run_ida_star),
-    ("Genetic", "Genetic Algorithm", genetic),
+    ("Informed", "Greedy", greedy),
+    ("Informed", "A*", astar),
 ]
 
 
@@ -93,17 +58,17 @@ def main():
     print_board(START)
     print()
 
-    # 1) A* (Manhattan) مع الخطوات
-    print("Running A* (Manhattan) ...")
+    # 1) A* مع الخطوات
+    print("Running A* ...")
     print()
-    path, nodes, seconds, moves, status = run(run_astar_manhattan, START)
+    path, nodes, seconds, moves, status = run(astar, START)
     print_steps(path)
     print("Time           :", round(seconds, 4), "s")
     print("Nodes expanded :", nodes)
     print("Path length    :", moves, "moves")
     print()
 
-    # 2) كل الـ algorithms وجدول المقارنة
+    # 2) الخمسة كلهم وجدول المقارنة
     print("Running all algorithms...")
     print()
     results = []
@@ -113,10 +78,10 @@ def main():
         print("  done:", algo[1])
     print()
 
-    print("Type       Algorithm               Time (s)     Nodes   Moves  Status")
-    print("-" * 69)
+    print("Type       Algorithm    Time (s)     Nodes   Moves  Status")
+    print("-" * 60)
     for r in results:
-        print(r[0].ljust(10), r[1].ljust(23), str(round(r[3], 4)).rjust(8),
+        print(r[0].ljust(10), r[1].ljust(12), str(round(r[3], 4)).rjust(8),
               str(r[2]).rjust(9), str(r[4]).rjust(7), " ", r[5])
     print()
 

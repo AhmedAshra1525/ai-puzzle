@@ -38,14 +38,6 @@ def manhattan(state):
     return total
 
 
-def misplaced(state):
-    # عدد الأرقام اللي مش في مكانها
-    count = 0
-    for i in range(9):
-        if state[i] != 0 and state[i] != GOAL[i]:
-            count = count + 1
-    return count
-
 
 def build_path(parent, state):
     # بنمشي ورا الـ parent من الهدف لحد البداية، وبعدين نعكس

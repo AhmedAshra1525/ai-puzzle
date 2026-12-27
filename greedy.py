@@ -1,12 +1,12 @@
 import heapq
 
-from problem import GOAL, build_path, fail, neighbors
+from problem import GOAL, build_path, fail, manhattan, neighbors
 
 
-def greedy(start, h):
+def greedy(start):
     parent = {start: None}
     counter = 0
-    heap = [(h(start), counter, start)]    # (الـ heuristic، رقم ترتيبي، الحالة)
+    heap = [(manhattan(start), counter, start)]
     closed = set()
     nodes = 0
     while heap:
@@ -21,5 +21,5 @@ def greedy(start, h):
             if n not in closed and n not in parent:
                 parent[n] = s
                 counter = counter + 1
-                heapq.heappush(heap, (h(n), counter, n))
+                heapq.heappush(heap, (manhattan(n), counter, n))
     return fail(nodes)

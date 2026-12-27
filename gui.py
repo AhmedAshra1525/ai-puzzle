@@ -31,7 +31,7 @@ names = []
 for algo in ALGORITHMS:
     names.append(algo[1])
 choice = ttk.Combobox(window, values=names, state="readonly", width=25)
-choice.current(7)                      # A* (Manhattan) هو الاختيار الأول
+choice.current(4)                      # A* هو الاختيار الأول
 choice.grid(row=3, column=0, columnspan=3, pady=8)
 
 result = tk.Label(window, text="Choose an algorithm, then press Run")
@@ -64,7 +64,7 @@ def run_all():
     for algo in ALGORITHMS:
         run_one(algo[1], algo[2])
         window.update()
-    result.config(text="Done. All 11 algorithms finished.")
+    result.config(text="Done. All 5 algorithms finished.")
 
 
 def reset():
