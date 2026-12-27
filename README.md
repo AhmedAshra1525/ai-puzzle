@@ -32,3 +32,4 @@ py main.py
 ## Website
 
 https://ahmedashra1525.github.io/ai-puzzle/
+- `STUDY.md` - دليل المذاكرة: شرح كل خوارزمية وجدول النتائج وأسئلة المناقشة
