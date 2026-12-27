@@ -18,12 +18,9 @@
 </head>
 <body>
 <h1>Ai Puzzle</h1>
-<p>Choose an algorithm, then press Run</p>
+<p>Press any algorithm</p>
 <div id="board"></div>
-<select id="choice"></select><br>
-<button onclick="runSelected()">Run Selected</button>
-<button onclick="runAll()">Run All</button>
-<button onclick="reset()">Reset</button>
+<div id="buttons"></div>
 <p id="result"></p>
 <table id="table"></table>
 
@@ -151,13 +148,21 @@ function show(state) {
   }
 }
 
-const choice = document.getElementById("choice");
-for (const [name] of ALGORITHMS) {
-  const option = document.createElement("option");
-  option.textContent = name;
-  choice.appendChild(option);
+const buttons = document.getElementById("buttons");
+for (const [name, func] of ALGORITHMS) {
+  const button = document.createElement("button");
+  button.textContent = name;
+  button.onclick = () => { const [path] = runOne(name, func); animate(path); };
+  buttons.appendChild(button);
 }
-choice.selectedIndex = 4;
+const runAllButton = document.createElement("button");
+runAllButton.textContent = "Run All";
+runAllButton.onclick = runAll;
+buttons.appendChild(runAllButton);
+const resetButton = document.createElement("button");
+resetButton.textContent = "Reset";
+resetButton.onclick = reset;
+buttons.appendChild(resetButton);
 
 function runOne(name, func) {
   const t0 = performance.now();
@@ -176,12 +181,6 @@ function animate(path, step = 0) {
   }
 }
 
-function runSelected() {
-  const [name, func] = ALGORITHMS[choice.selectedIndex];
-  const [path] = runOne(name, func);
-  animate(path);
-}
-
 function runAll() {
   let rows = "<tr><th>Algorithm</th><th>Nodes</th><th>Moves</th><th>Time (s)</th></tr>";
   for (const [name, func] of ALGORITHMS) {
@@ -196,7 +195,7 @@ function runAll() {
 
 function reset() {
   show(START);
-  document.getElementById("result").textContent = "Choose an algorithm, then press Run";
+  document.getElementById("result").textContent = "Press any algorithm";
 }
 
 show(START);
