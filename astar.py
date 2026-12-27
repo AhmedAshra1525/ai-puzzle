@@ -1,6 +1,6 @@
 import heapq
 
-from problem import GOAL, build_path, fail, manhattan, neighbors
+from main import GOAL, build_path, fail, manhattan, neighbors
 
 
 def astar(start):

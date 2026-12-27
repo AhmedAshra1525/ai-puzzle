@@ -1,104 +1,96 @@
-import time
+# المشكلة نفسها والأدوات المساعدة اللي كل الـ algorithms بتستخدمها
 
-from astar import astar
-from bfs import bfs
-from dfs import dfs
-from greedy import greedy
-from problem import START, is_solvable
-from ucs import ucs
+START = (1, 2, 0, 4, 8, 3, 7, 6, 5)      # 0 = الخانة الفاضية
+GOAL = (1, 2, 3, 4, 5, 6, 7, 8, 0)
 
-
-def print_board(state):
-    for row in range(3):
-        line = ""
-        for col in range(3):
-            value = state[row * 3 + col]
-            if value == 0:
-                line = line + "_ "
-            else:
-                line = line + str(value) + " "
-        print(line)
+# مكان كل رقم في الهدف: GOAL_POS[رقم] = (صف، عمود)
+GOAL_POS = {}
+for i in range(9):
+    GOAL_POS[GOAL[i]] = (i // 3, i % 3)
 
 
-def print_steps(path):
-    for i in range(len(path)):
-        print("Step", i)
-        print_board(path[i])
-        print()
+def neighbors(state):
+    # كل الحالات اللي نقدر نوصلها بحركة واحدة للخانة الفاضية
+    i = state.index(0)
+    row = i // 3
+    col = i % 3
+    result = []
+    moves = [(-1, 0), (1, 0), (0, -1), (0, 1)]   # فوق، تحت، شمال، يمين
+    for move in moves:
+        new_row = row + move[0]
+        new_col = col + move[1]
+        if 0 <= new_row < 3 and 0 <= new_col < 3:
+            j = new_row * 3 + new_col
+            s = list(state)
+            s[i], s[j] = s[j], s[i]
+            result.append(tuple(s))
+    return result
 
 
-def run(func, start):
-    start_time = time.time()
-    path, nodes = func(start)
-    seconds = time.time() - start_time
-    if path:
-        moves = len(path) - 1
-        status = "ok"
-    else:
-        moves = None
-        status = "no solution"
-    return path, nodes, seconds, moves, status
+def manhattan(state):
+    # مجموع مسافة كل رقم عن مكانه الصح
+    total = 0
+    for i in range(9):
+        value = state[i]
+        if value != 0:
+            goal_row, goal_col = GOAL_POS[value]
+            total = total + abs(i // 3 - goal_row) + abs(i % 3 - goal_col)
+    return total
 
 
-ALGORITHMS = [
-    ("Uninformed", "BFS", bfs),
-    ("Uninformed", "DFS", dfs),
-    ("Uninformed", "UCS", ucs),
-    ("Informed", "Greedy", greedy),
-    ("Informed", "A*", astar),
-]
+
+def build_path(parent, state):
+    # بنمشي ورا الـ parent من الهدف لحد البداية، وبعدين نعكس
+    path = [state]
+    while parent[state] is not None:
+        state = parent[state]
+        path.append(state)
+    path.reverse()
+    return path
 
 
-def main():
-    if not is_solvable(START):
-        print("الـ start state ده مالوش حل.")
-        return
-
-    print("Start state:")
-    print_board(START)
-    print()
-
-    # 1) A* مع الخطوات
-    print("Running A* ...")
-    print()
-    path, nodes, seconds, moves, status = run(astar, START)
-    print_steps(path)
-    print("Time           :", round(seconds, 4), "s")
-    print("Nodes expanded :", nodes)
-    print("Path length    :", moves, "moves")
-    print()
-
-    # 2) الخمسة كلهم وجدول المقارنة
-    print("Running all algorithms...")
-    print()
-    results = []
-    for algo in ALGORITHMS:
-        path, nodes, seconds, moves, status = run(algo[2], START)
-        results.append((algo[0], algo[1], nodes, seconds, moves, status))
-        print("  done:", algo[1])
-    print()
-
-    print("Type       Algorithm    Time (s)     Nodes   Moves  Status")
-    print("-" * 60)
-    for r in results:
-        print(r[0].ljust(10), r[1].ljust(12), str(round(r[3], 4)).rjust(8),
-              str(r[2]).rjust(9), str(r[4]).rjust(7), " ", r[5])
-    print()
-
-    fastest = results[0]
-    fewest = results[0]
-    shortest = results[0]
-    for r in results:
-        if r[3] < fastest[3]:
-            fastest = r
-        if r[2] < fewest[2]:
-            fewest = r
-        if r[4] < shortest[4]:
-            shortest = r
-    print("Fastest        :", fastest[1])
-    print("Fewest nodes   :", fewest[1])
-    print("Shortest path  :", shortest[1])
+def is_solvable(state):
+    # بنعدّ الـ inversions: لو العدد زوجي يبقى ليها حل
+    tiles = []
+    for value in state:
+        if value != 0:
+            tiles.append(value)
+    inversions = 0
+    for i in range(len(tiles)):
+        for j in range(i + 1, len(tiles)):
+            if tiles[i] > tiles[j]:
+                inversions = inversions + 1
+    return inversions % 2 == 0
 
 
+def fail(nodes):
+    return None, nodes
+
+
+# تشغيل المشروع من الكونسول: py main.py
 if __name__ == "__main__":
-    main()
+    import time
+
+    from astar import astar
+    from bfs import bfs
+    from dfs import dfs
+    from greedy import greedy
+    from ucs import ucs
+
+    algorithms = [
+        ("BFS", bfs),
+        ("DFS", dfs),
+        ("UCS", ucs),
+        ("Greedy", greedy),
+        ("A*", astar),
+    ]
+
+    print("Start state:", START)
+    print("Goal state: ", GOAL)
+    print()
+    for name, func in algorithms:
+        start_time = time.time()
+        path, nodes = func(START)
+        seconds = time.time() - start_time
+        print(name.ljust(8), str(nodes).rjust(7), "nodes,",
+              len(path) - 1, "moves,", round(seconds, 4), "s")

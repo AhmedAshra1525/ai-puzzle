@@ -1,6 +1,6 @@
 from collections import deque
 
-from problem import GOAL, build_path, fail, neighbors
+from main import GOAL, build_path, fail, neighbors
 
 
 def bfs(start):

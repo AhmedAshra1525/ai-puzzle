@@ -8,11 +8,10 @@ Goal state: `1 2 3 / 4 5 6 / 7 8 _`
 
 ## Files
 
-- `problem.py` - the problem and shared helpers
-- `bfs.py`, `dfs.py`, `ucs.py` - uninformed search
+- - `bfs.py`, `dfs.py`, `ucs.py` - uninformed search
 - `greedy.py`, `astar.py` - informed search
 - `gui.py` - the GUI (choose an algorithm, watch the steps)
-- `main.py` - console version, prints the A* steps and the results table
+- `main.py` - the problem and shared helpers; run it to compare all 5
 - `index.html` - the same GUI as a web page (GitHub Pages)
 - `STUDY.md` - دليل المذاكرة: شرح كل خوارزمية وجدول النتائج وأسئلة المناقشة
 

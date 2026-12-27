@@ -13,22 +13,21 @@
 - الموقع: https://ahmedashra1525.github.io/ai-puzzle/
   اختار algorithm ودوس Run Selected، أو Run All عشان تشغّل الخمسة كلهم.
 - على الجهاز (GUI): `py gui.py`
-- على الجهاز (كونسول + جدول مقارنة): `py main.py`
+- على الجهاز (كونسول + مقارنة الخمسة): `py main.py`
 
 ## خريطة الملفات
 | الملف | وظيفته |
 |---|---|
-| `problem.py` | المشكلة نفسها: START و GOAL ودالة neighbors وManhattan |
+| `main.py` | المشكلة نفسها: START و GOAL ودالة neighbors وManhattan، وتشغيله بيقارن الخمسة |
 | `bfs.py` `dfs.py` `ucs.py` | بحث غير موجّه (Uninformed) |
 | `greedy.py` `astar.py` | بحث موجّه (Informed) بيستخدم Manhattan |
-| `main.py` | بيشغّل الخمسة ويطبع جدول المقارنة |
-| `gui.py` | واجهة Tkinter بسيطة (80 سطر) |
+| `gui.py` | واجهة Tkinter بسيطة (92 سطر) |
 | `index.html` | نفس الواجهة كصفحة ويب على GitHub Pages |
 
 كل خوارزمية بترجع حاجتين: `(path, nodes)` — الطريق من البداية للهدف،
 وعدد الـ nodes اللي اتفتحت أثناء البحث.
 
-## problem.py — الأساس اللي الكل بيبني عليه
+## main.py — الأساس اللي الكل بيبني عليه
 - الحالة بتتمثل كـ tuple من 9 أرقام، و0 هي الخانة الفاضية.
 - `neighbors(state)`: بتلاقي مكان الـ 0، وتجرّب تحركه فوق/تحت/شمال/يمين،
   وترجع الحالات الجديدة اللي جوه البورد بس.

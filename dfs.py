@@ -1,4 +1,4 @@
-from problem import GOAL, build_path, fail, neighbors
+from main import GOAL, build_path, fail, neighbors
 
 
 def dfs(start):
